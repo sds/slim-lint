@@ -12,6 +12,9 @@ describe SlimLint::Linter::Syntax do
     "= yield\n",
     "= capture do\n  = missing_helper\n",
     "ruby:\n  value = 1\n= value\n",
+    "markdown:\n  # Hello \#{name}\np Bye\n",
+    "scss:\n  p { color: $red; }\np Bye\n",
+    "coffee:\n  alert 'Hello'\np Bye\n",
     "= form_for(object) do |f|\n  = render 'fields', f:\n" \
     "  - content_for :footer do\n    p Footer\n",
     "= raise 'Templates must not be executed'\n",
@@ -44,6 +47,12 @@ describe SlimLint::Linter::Syntax do
     let(:slim) { "- if visible?\n  | First\n    second\n    third\n  = (1 +\n" }
 
     it { should report_lint line: 5, count: 1 }
+  end
+
+  context 'with invalid interpolated code in an embedded engine' do
+    let(:slim) { "markdown:\n  Hello\n  \#{name +}\np Bye\n" }
+
+    it { should report_lint line: 3, count: 1 }
   end
 
   context 'with a fatal Ruby syntax error' do

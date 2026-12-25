@@ -13,7 +13,9 @@ module SlimLint
     private
 
     def validate_syntax
-      ruby = ::Slim::Engine.new(file: document.file).call(document.source)
+      engine = ::Slim::Engine.new(file: document.file)
+      engine.before(::Slim::Embedded, SlimLint::Filters::TiltEngineSkipper)
+      ruby = engine.call(document.source)
       diagnostic = syntax_diagnostic(ruby)
       report_diagnostic(diagnostic) if diagnostic
     rescue ::Temple::FilterError => e

@@ -17,6 +17,7 @@ module SlimLint
     # is easier. We don't do this for regular linters because some information
     # about the original syntax tree is lost in the process, but that doesn't
     # matter in this case.
+    use SlimLint::Filters::TiltEngineSkipper
     use Slim::Embedded
     use Slim::Interpolation
     use SlimLint::Filters::SplatProcessor

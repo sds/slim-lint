@@ -386,6 +386,55 @@ describe SlimLint::RubyExtractor do
       its(:source_map) { should == { 1 => 1, 2 => 2, 3 => 3 } }
     end
 
+    context 'with an embedded engine rendered by Tilt' do
+      let(:slim) { <<-SLIM }
+        - if foo
+          scss:
+            p { color: $red; }
+            a { color: $blue; }
+        = bar
+      SLIM
+
+      its(:source) { should == "if foo\n_slim_lint_puts_0\n_slim_lint_puts_1\nend\nbar" }
+      its(:source_map) { should == { 1 => 1, 2 => 2, 3 => 2, 4 => 5, 5 => 5 } }
+    end
+
+    context 'with an embedded engine rendered by Tilt inside a tag' do
+      let(:slim) { <<-SLIM }
+        head
+          scss class=foo:
+            p { color: \#{$red}; }
+            a { color: $blue; }
+        = bar
+      SLIM
+
+      its(:source) { should == "_slim_lint_puts_0\n_slim_lint_puts_1\nfoo\n_slim_lint_puts_2\nbar" }
+      its(:source_map) { should == { 1 => 1, 2 => 2, 3 => 2, 4 => 2, 5 => 5 } }
+    end
+
+    context 'with an embedded engine rendered by Tilt with interpolated code' do
+      let(:slim) { <<-SLIM }
+        markdown:
+          # Hello
+
+          Welcome \#{name}
+        = bar
+      SLIM
+
+      its(:source) { should end_with "\nname\nbar" }
+      its(:source_map) { should == { 1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 4, 6 => 5 } }
+    end
+
+    context 'with an embedded engine rendered by Tilt with interpolated code only' do
+      let(:slim) { <<-SLIM }
+        - names.each do |name|
+          markdown:
+            \#{name.upcase}
+      SLIM
+
+      its(:source) { should =~ /\Anames.each do \|name\|\n_slim_lint_puts.*\nname.upcase\nend\z/m }
+    end
+
     context 'with an omitted keyword value before another block' do
       let(:slim) { <<-SLIM }
         = simple_form_for(@object) do |f|

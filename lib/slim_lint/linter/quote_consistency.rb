@@ -8,6 +8,9 @@ module SlimLint
 
     MSG = 'Inconsistent quote style. %s'
 
+    # The text before a quoted attribute value, e.g. `a title=`
+    ATTRIBUTE_NAME = /\S[\s\[({]+[^\s"'<>=]+=\z/
+
     on [:html, :attrs] do |node|
       line = document.source_lines[node.line - 1]
 
@@ -21,39 +24,44 @@ module SlimLint
       if enforced_style == :single_quotes && double_quotes.any?
         report_lint(node,
                     format(MSG, "Use single quotes for attribute values (')"),
-                    correction: ->(source_line) { correct_quotes(source_line, '"', "'") })
+                    correction: correction_for(line, '"', "'"))
       elsif enforced_style == :double_quotes && single_quotes.any?
         report_lint(node,
                     format(MSG, 'Use double quotes for attribute values (")'),
-                    correction: ->(source_line) { correct_quotes(source_line, "'", '"') })
+                    correction: correction_for(line, "'", '"'))
       end
     end
 
     private
 
+    def correction_for(line, from, to)
+      return if correct_quotes(line, from, to) == line
+
+      ->(source_line) { correct_quotes(source_line, from, to) }
+    end
+
     def correct_quotes(source_line, from, to)
-      state = { quote: nil, corrected: [] }
-      source_line.scan(/\\.|['"]|[^\\'"]+/).each do |token|
-        correct_quote_token(token, state, from, to)
-      end
-      state[:corrected].join
-    end
+      return source_line if complex_interpolation?(source_line)
 
-    def correct_quote_token(token, state, from, to)
-      return state[:corrected] << token if token.length > 1 || token.start_with?('\\')
+      source_line.gsub(/\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/) do |string|
+        next string unless string.start_with?(from)
+        next string unless swappable?(string[1..-2], to, Regexp.last_match.pre_match)
 
-      if state[:quote]
-        close_quote_token(token, state, from, to)
-      else
-        state[:quote] = token
-        state[:corrected] << (token == from ? to : token)
+        "#{to}#{string[1..-2]}#{to}"
       end
     end
 
-    def close_quote_token(token, state, from, to)
-      replacement = token == state[:quote] && token == from ? to : token
-      state[:corrected] << replacement
-      state[:quote] = nil if token == state[:quote]
+    # Quotes or braces inside an interpolation make it unclear where a string ends
+    def complex_interpolation?(source_line)
+      source_line.gsub(/\#\{[^{}'"]*\}/, '').include?('#{')
+    end
+
+    # Slim treats both quotes the same, but in Ruby code escapes and
+    # interpolation depend on them
+    def swappable?(content, quote, before)
+      return false if content.include?(quote) || content.include?('\\')
+
+      !content.include?('#{') || before.match?(ATTRIBUTE_NAME)
     end
 
     def enforced_style

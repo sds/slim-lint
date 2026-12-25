@@ -2,6 +2,9 @@
 
 ## master (unreleased)
 
+* Fix crash on `markdown:`, `scss:`, `coffee:` and other embedded engines
+  rendered by Tilt when the gem they need is not installed
+
 * Fix `QuoteConsistency` autocorrection changing the value of attributes and
   Ruby strings that contain the other quote, an escape, or an interpolation
 

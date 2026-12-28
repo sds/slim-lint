@@ -121,6 +121,35 @@ describe SlimLint::Linter::QuoteConsistency do
       end
     end
 
+    {
+      'an attribute with an interpolation' =>
+        [%{a title="Hi \#{name}"}, %{a title='Hi \#{name}'}],
+      'an attribute that contains the other quote' =>
+        [%{a href="/me" title="It's me"}, %{a href='/me' title="It's me"}],
+      'an escape in Ruby code' =>
+        ['a href="/x" title=t("a\n")', %q{a href='/x' title=t("a\n")}],
+      'an interpolation in Ruby code' =>
+        [%{a href="/x" title=t("a.\#{b}")}, %{a href='/x' title=t("a.\#{b}")}],
+      'an interpolation in the output of a tag' =>
+        [%{.b title="x" = "a \#{b}"}, %{.b title='x' = "a \#{b}"}],
+    }.each do |description, (source, corrected)|
+      context "with #{description}" do
+        let(:slim) { source }
+
+        it 'swaps only the quotes that do not change the value' do
+          subject.lints.first.correction.call(source).should == corrected
+        end
+      end
+    end
+
+    context 'with quotes inside an interpolation' do
+      let(:slim) { %{a title="\#{t("b")}" href="/x"} }
+
+      it 'does not correct the line' do
+        subject.lints.first.correction.should be_nil
+      end
+    end
+
     context 'when enforcing double quotes on a line with single quotes' do
       let(:config) { { 'enforced_style' => 'double_quotes' } }
       let(:slim) { <<-SLIM }

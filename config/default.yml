@@ -32,6 +32,10 @@ linters:
     enabled: false
     max: 300
 
+  IndentationWidth:
+    enabled: false
+    width: 2
+
   InstanceVariables:
     enabled: false
     include:

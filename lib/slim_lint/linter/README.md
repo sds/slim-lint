@@ -9,6 +9,7 @@ Below is a list of linters supported by `slim-lint`, ordered alphabetically.
 - [EmptyControlStatement](#emptycontrolstatement)
 - [EmptyLines](#emptylines)
 - [FileLength](#filelength)
+- [IndentationWidth](#indentationwidth)
 - [InstanceVariables](#instancevariables)
 - [LineLength](#linelength)
 - [QuoteConsistency](#quoteconsistency)
@@ -182,6 +183,35 @@ linters:
 ```
 
 Long files are harder to read and usually indicative of complexity.
+
+## IndentationWidth
+
+Checks the number of spaces between a Slim line and its parent. This linter
+is disabled by default. Set `width` to a positive integer (default `2`).
+
+```yaml
+linters:
+  IndentationWidth:
+    enabled: true
+    width: 2
+```
+
+**Bad**
+
+```slim
+ul
+    li One
+```
+
+**Good**
+
+```slim
+ul
+  li One
+```
+
+The check ignores blank lines, comments, continuation lines and the contents
+of text blocks and embedded engines. Use [Tab](#tab) to check for tabs.
 
 ## InstanceVariables
 

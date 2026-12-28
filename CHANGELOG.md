@@ -1,6 +1,9 @@
 # Slim-Lint Changelog
 
-## master (unreleased)
+## 0.38.0
+
+* Add the opt-in `IndentationWidth` linter for enforcing a configurable
+  indentation width (default: 2 spaces)
 
 * Fix crash on `markdown:`, `scss:`, `coffee:` and other embedded engines
   rendered by Tilt when the gem they need is not installed

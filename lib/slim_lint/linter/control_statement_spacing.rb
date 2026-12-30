@@ -14,6 +14,13 @@ module SlimLint
     # surrounding the operator, so it can be normalized to a single space on
     # either side without touching the Ruby code that follows.
     OUTPUT_SPACING = /^(\s*)(\S+?)(\s*)(=[=<>]*)(\s*)/
+    STANDALONE_OUTPUT_SPACING = /\A(\s*==?[<>]*)(\s*)/
+
+    on_start do |_sexp|
+      # After a backslash continuation Slim can lose a newline (#201). A
+      # matching line may then be verbatim text, unsafe to autocorrect.
+      @first_continuation = document.source_lines.index { |line| line.match?(/\\\s*\z/) }
+    end
 
     on [:html, :tag, anything, [],
          [:slim, :output, anything, capture(:ruby, anything)]] do |sexp|
@@ -29,6 +36,19 @@ module SlimLint
 
       report_lint(sexp, MESSAGE_OUTPUT,
                   correction: ->(source_line) { source_line.sub(OUTPUT_SPACING, '\1\2 \4 ') })
+    end
+
+    on [:slim, :output] do |sexp|
+      next if @first_continuation && sexp.line > @first_continuation + 1
+
+      # Inline output is handled by the tag pattern above. Only correct a
+      # standalone operator when the source line matches the parsed Ruby.
+      match = STANDALONE_OUTPUT_SPACING.match(document.source_lines[sexp.line - 1])
+      next unless match && match[2] != ' '
+      next unless match.post_match.rstrip == sexp[3].lines.first&.rstrip
+
+      report_lint(sexp, 'Please add a space after the `=`',
+                  correction: ->(line) { line.sub(STANDALONE_OUTPUT_SPACING, '\1 ') })
     end
 
     on [:slim, :control] do |sexp|

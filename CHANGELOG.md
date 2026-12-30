@@ -1,5 +1,10 @@
 # Slim-Lint Changelog
 
+## Unreleased
+
+* Check and autocorrect spacing after standalone output operators such as
+  `=` and `==` in `ControlStatementSpacing`
+
 ## 0.38.0
 
 * Add the opt-in `IndentationWidth` linter for enforcing a configurable

@@ -169,6 +169,48 @@ describe SlimLint::Linter::ControlStatementSpacing do
     it { should_not report_lint }
   end
 
+  context 'standalone output inside a block' do
+    let(:slim) { <<~SLIM }
+      = form_for @post do |f|
+        .field
+          =f.input :title
+          = f.submit
+    SLIM
+
+    it 'corrects only the missing space, preserving indentation' do
+      expect(subject.lints.map(&:line)).to eq([3])
+      expect(subject.lints.first.correction.call(slim.lines[2].chomp)).to eq('    = f.input :title')
+    end
+  end
+
+  context 'standalone output with extra spaces after a multi-character operator' do
+    let(:slim) { '==<>  value = 1' }
+
+    it 'preserves the operator and the Ruby expression' do
+      expect(subject.lints.first.correction.call(slim)).to eq('==<> value = 1')
+    end
+  end
+
+  context 'an empty output statement' do
+    let(:slim) { '=' }
+
+    it { should_not report_lint }
+  end
+
+  context 'repeated standalone output after a multiline expression' do
+    let(:slim) { <<~SLIM }
+      = helper foo,
+               bar
+      =value
+      = value
+      =value
+    SLIM
+
+    it 'identifies each offending source line' do
+      expect(subject.lints.map(&:line)).to eq([3, 5])
+    end
+  end
+
   context 'attribute with equal sign without spacing' do
     let(:slim) { 'a href=ok' }
 
@@ -345,6 +387,18 @@ describe SlimLint::Linter::ControlStatementSpacing do
   # Slim parser, which shifts the reported line number of subsequent
   # statements. See https://github.com/sds/slim-lint/issues/201.
   context 'when a preceding attribute spans multiple lines' do
+    context 'and the line before the output is identical verbatim text' do
+      let(:slim) { <<~'SLIM' }
+        div class="a \
+         b"
+          |
+            =value
+          = value
+      SLIM
+
+      it { should_not report_lint }
+    end
+
     context 'and the control statement has appropriate spacing' do
       let(:slim) { <<~'SLIM' }
         div class="a \
